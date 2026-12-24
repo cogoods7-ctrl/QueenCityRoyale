@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="QC Royale"><meta name="theme-color" content="#0c1622">
 <title>Queen City Royale</title>
-<meta name="claude:search" content="Queen City Royale is a third-person battle royale shooter that runs in a phone or laptop browser. You fight five computer players around Fountain Square in downtown Cincinnati, open chests, and try to be the last one standing. It has touch controls, a minimap, and realistic 3D city blocks. Similar to Fortnite without building.">
+<meta name="claude:search" content="Queen City Royale is a third-person battle royale shooter that runs in a phone or laptop browser. You fight 23 computer players across downtown Cincinnati, open chests, and try to be the last one standing. It has touch controls, a minimap, and realistic 3D city blocks. Similar to Fortnite without building.">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/icon.png"><link rel="apple-touch-icon" href="assets/icon.png">
 <link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
@@ -13,18 +13,20 @@
 <body>
 <canvas id="c"></canvas>
 <div id="hud" hidden>
-  <div id="fogv"></div><div id="vig"></div><div id="nums"></div><div id="dir"><i></i></div>
+  <div id="fogv"></div><div id="scope"><i></i></div><div id="vig"></div><div id="nums"></div><div id="dir"><i></i></div>
   <div id="cross"><i></i><i></i><i></i><i></i><u></u></div><div id="hitm"><i></i><i></i><i></i><i></i></div>
   <div id="mapw"><canvas id="map" width="208" height="208"></canvas></div><span id="compass">N</span>
-  <div id="score"><span id="fogt"></span><span><b id="alive">6</b> left</span><span><b id="kills">0</b> elims</span></div><div id="feed"></div><div id="toast" role="status"></div>
+  <div id="score"><span id="fogt"></span><span><b id="alive">24</b> left</span><span><b id="kills">0</b> elims</span></div><div id="feed"></div><div id="toast" role="status"></div>
   <div id="busy"><span id="busyt"></span><em><i id="busyb"></i></em></div>
   <div id="vit"><div class="v s"><em><i id="sh"></i></em><b id="shn">0</b></div><div class="v h"><em><i id="hp"></i></em><b id="hpn">100</b></div></div>
-  <div id="ammo"><span id="gunn"></span><p><b id="mag">30</b><small id="res">60</small></p><p id="inv">1 Shield <b id="ns">0</b> &nbsp; 2 Med kit <b id="nm">0</b></p></div><div id="fps" hidden></div>
+  <div id="ammo"><span id="gunn"></span><p><b id="mag">30</b><small id="res">60</small></p><p id="inv">3 Shield <b id="ns">0</b> &nbsp; 4 Med kit <b id="nm">0</b></p></div><div id="fps" hidden></div>
 </div>
 <div id="touch" hidden>
   <div id="stick"><div id="nub"></div></div>
   <button class="b" id="pauseb" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
   <button class="b" data-b="use" id="use"><span id="uset">Open chest</span> <kbd>E</kbd></button>
+  <button class="b wp gunb" data-b="w0" id="w0" aria-label="Weapon 1"><span id="w0n"></span><b id="w0m"></b></button>
+  <button class="b wp gunb" data-b="w1" id="w1" aria-label="Weapon 2"><span id="w1n"></span><b id="w1m"></b></button>
   <button class="b t gunb" data-b="fire" id="fire" aria-label="Fire"><span><b id="magt"></b><small id="rest"></small></span><svg class="fist" viewBox="0 0 24 24"><path d="M6 11V8a1.6 1.6 0 0 1 3.2 0V6.800a1.600 1.600 0 0 1 3.200 0V7.200a1.600 1.600 0 0 1 3.200 0V9a1.500 1.500 0 0 1 3 0v5a6 6 0 0 1-6 6h-1.400a5 5 0 0 1-5-5v-2.500M9.200 11V8M12.400 11V7M15.600 11V9"/></svg></button>
   <button class="b t gunb" data-b="ads" aria-label="Aim"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/></svg></button>
   <button class="b t gnd" data-b="jump" aria-label="Jump or climb"><svg viewBox="0 0 24 24"><path d="M12 19V6M6 11l6-6 6 6"/></svg></button>
@@ -35,10 +37,10 @@
 </div>
 <section id="load" class="scr"><h1 class="logo"><span>Queen City</span><b>Royale</b></h1><div id="bar"><i></i></div><p id="loadmsg">Loading</p></section>
 <section id="menu" class="scr" hidden>
-  <div class="col"><h1 class="logo"><span>Queen City</span><b>Royale</b></h1><p class="sub">Drop in, gear up, outlast five.</p>
+  <div class="col"><h1 class="logo"><span>Queen City</span><b>Royale</b></h1><p class="sub">Drop in, gear up, outlast twenty-three.</p>
     <div class="seg" role="group" aria-label="Bot difficulty"><button data-set="level" data-v="chill">Chill</button><button data-set="level" data-v="normal">Normal</button><button data-set="level" data-v="sweaty">Sweaty</button></div>
     <div class="row"><button id="play" class="go">Play</button><button id="optb" class="alt">Settings</button></div>
-    <p class="keys">WASD move, Shift sprint, C slide, Space jump or climb, right-click aim, R reload, E open, Q heal</p></div>
+    <p class="keys">WASD move, Shift sprint, C slide, Space jump or climb, right-click aim, R reload, E open or swap, 1 and 2 weapons, Q heal</p></div>
 </section>
 <section id="pause" class="scr dim" hidden><div class="col"><h2>Paused</h2><div class="row"><button id="resume" class="go">Resume</button><button id="optp" class="alt">Settings</button><button id="quit" class="alt">Leave match</button></div></div></section>
 <section id="end" class="scr dim" hidden><div class="col"><div id="place"></div><h2 id="endh"></h2><div id="stats"></div><div class="row"><button id="again" class="go">Play again</button><button id="home" class="alt">Menu</button></div></div></section>

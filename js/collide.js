@@ -61,11 +61,11 @@ export class Collider {
   path(x0, z0, x1, z1) {
     const N = this.nn, s = this.open(x0, z0), e = this.open(x1, z1); if (s < 0 || e < 0) return [];
     if (!this.g) { this.g = new Float32Array(N * N); this.from = new Int32Array(N * N); this.seen = new Uint32Array(N * N); this.gen = 0; }
-    const gen = ++this.gen, g = this.g, from = this.from, seen = this.seen, ex = e % N, ez = e / N | 0, H = c => { const a = Math.abs(c % N - ex), b = Math.abs((c / N | 0) - ez); return Math.max(a, b) + .414 * Math.min(a, b); };
+    const gen = ++this.gen, g = this.g, from = this.from, seen = this.seen, ex = e % N, ez = e / N | 0, H = c => { const a = Math.abs(c % N - ex), b = Math.abs((c / N | 0) - ez); return (Math.max(a, b) + .414 * Math.min(a, b)) * 1.25; };
     const hk = [], hv = [], push = (k, v) => { let i = hk.length; hk.push(k); hv.push(v); while (i) { const p = (i - 1) >> 1; if (hk[p] <= k) break; hk[i] = hk[p]; hv[i] = hv[p]; i = p; } hk[i] = k; hv[i] = v; };
     const pop = () => { const r = hv[0], k = hk.pop(), v = hv.pop(), n = hk.length; if (n) { let i = 0; for (;;) { let c = 2 * i + 1; if (c >= n) break; if (c + 1 < n && hk[c + 1] < hk[c]) c++; if (hk[c] >= k) break; hk[i] = hk[c]; hv[i] = hv[c]; i = c; } hk[i] = k; hv[i] = v; } return r; };
     g[s] = 0; seen[s] = gen; from[s] = -1; push(H(s), s); let it = 0;
-    while (hk.length && it++ < 16000) {
+    while (hk.length && it++ < 30000) {
       const c = pop(); if (c === e) break;
       for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { if (!a && !b) continue; const k = c + b * N + a; if (this.w[k] || (a && b && (this.w[c + a] || this.w[c + b * N]))) continue; const ng = g[c] + (a && b ? 1.414 : 1); if (seen[k] !== gen || ng < g[k] - 1e-4) { seen[k] = gen; g[k] = ng; from[k] = c; push(ng + H(k), k); } }
     }

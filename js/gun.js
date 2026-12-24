@@ -1,17 +1,22 @@
-// The Riverfront Carbine: built entirely from side-profile extrusions. Barrel points +Z, origin = top of pistol grip.
+// The arsenal, built from side-profile extrusions. Every gun points +Z with its origin at the top of the pistol grip.
 import * as T from 'three';
 import { mergeGeometries } from '../lib/BufferGeometryUtils.js';
 
-function camoTexture() {
-  const c = document.createElement('canvas'); c.width = c.height = 256;
-  const g = c.getContext('2d'); g.fillStyle = '#d2752a'; g.fillRect(0, 0, 256, 256);
-  let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  for (const [col, n, z] of [['#3d5572', 46, 26], ['#8d4a1c', 30, 18], ['#5b7596', 34, 16], ['#e39a55', 34, 12]]) {
-    g.fillStyle = col;
-    for (let i = 0; i < n; i++) { let x = r() * 256, y = r() * 256; for (let k = 0; k < 7; k++) { const w = 4 + r() * z, h = 3 + r() * z * .5; for (const ox of [0, -256]) for (const oy of [0, -256]) g.fillRect((x | 0) + ox, (y | 0) + oy, w | 0, h | 0); x = (x + (r() - .3) * z) & 255; y = (y + (r() - .5) * z * .7) & 255; } }
-  }
-  g.globalAlpha = .25; g.strokeStyle = '#1d1d1f';
-  for (let i = 0; i < 40; i++) { g.beginPath(); const x = r() * 256, y = r() * 256; g.moveTo(x, y); g.lineTo(x + r() * 18 - 9, y + r() * 6 - 3); g.stroke(); }
+// rng: how well damage holds at distance. min: lowest damage share. lh: where the left hand goes. mz: muzzle.
+export const GUNS = [
+  { id: 'carbine', name: 'Riverfront Carbine', s: 'Carbine', dmg: 23, head: 1.7, rate: .118, mag: 30, reload: 2.1, spread: 1, kick: 1, rng: 1, min: .55, fov: 42, auto: 38, lh: [.028, .035, .135], mz: [0, .082, .64], snd: 'shot', w: 5 },
+  { id: 'ak', name: 'Mill Creek 74', s: 'AK', dmg: 31, head: 1.6, rate: .152, mag: 30, reload: 2.4, spread: 1.25, kick: 1.7, rng: 1.15, min: .6, fov: 42, auto: 34, lh: [.028, .03, .17], mz: [0, .07, .60], snd: 'ak', w: 4 },
+  { id: 'smg', name: 'Arctic SMG', s: 'SMG', dmg: 16, head: 1.5, rate: .074, mag: 34, reload: 1.8, spread: 1.6, kick: .65, rng: .5, min: .35, fov: 48, auto: 26, lh: [.02, -.02, .15], mz: [0, .03, .36], snd: 'smg', w: 5 },
+  { id: 'shotgun', name: 'Urban Tiger', s: 'Shotgun', dmg: 12, pellets: 9, head: 1.25, rate: .9, mag: 6, reload: 2.7, spread: 1, cone: .042, kick: 4, rng: .2, min: .12, fov: 50, auto: 11, lh: [.028, .015, .20], mz: [0, .065, .66], snd: 'shotgun', w: 4 },
+  { id: 'sniper', name: 'Autumn Sniper', s: 'Sniper', dmg: 98, head: 2.2, rate: 1.45, mag: 5, reload: 2.9, spread: 3, kick: 5, rng: 9, min: .9, fov: 13, scope: true, auto: 0, lh: [.028, .02, .16], mz: [0, .075, .92], snd: 'sniper', w: 2 },
+  { id: 'pistol', name: 'Gold Crown', s: 'Pistol', dmg: 26, head: 1.8, rate: .2, mag: 15, reload: 1.4, spread: .9, kick: 1, rng: .7, min: .45, fov: 48, auto: 28, lh: [.045, -.05, -.045], mz: [0, .048, .19], snd: 'pistol', w: 3 },
+];
+export function pickGun() { let t = 0; for (const g of GUNS) t += g.w; let r = Math.random() * t; for (let i = 0; i < GUNS.length; i++) if ((r -= GUNS[i].w) < 0) return i; return 0; }
+
+function camo(base, layers, mode) {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = base; g.fillRect(0, 0, 256, 256); let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  if (mode === 'tiger') { for (const [col, n, w] of layers) { g.fillStyle = col; for (let i = 0; i < n; i++) { const x = r() * 256, y = r() * 256, l = 40 + r() * 70, h = w * (.5 + r()); for (const ox of [0, -256]) { g.beginPath(); g.moveTo(x + ox, y); g.quadraticCurveTo(x + ox + l * .5, y - h - 14, x + ox + l, y + 10 * r()); g.quadraticCurveTo(x + ox + l * .5, y + h - 8, x + ox, y); g.fill(); } } } }
+  else for (const [col, n, z] of layers) { g.fillStyle = col; const q = mode === 'digi' ? 6 : 1; for (let i = 0; i < n; i++) { let x = r() * 256, y = r() * 256; for (let k = 0; k < 7; k++) { const w = Math.ceil((4 + r() * z) / q) * q, h = Math.ceil((3 + r() * z * .5) / q) * q; for (const ox of [0, -256]) for (const oy of [0, -256]) g.fillRect(Math.floor(x / q) * q + ox, Math.floor(y / q) * q + oy, w, h); x = (x + (r() - .3) * z) & 255; y = (y + (r() - .5) * z * .7) & 255; } } }
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; return t;
 }
 // pts are [z,y] pairs; w = thickness
@@ -22,40 +27,26 @@ function prof(pts, w, bevel = .0025, x = 0) {
 }
 const tube = (r, z0, z1, y, n = 12, r2 = r) => { const g = new T.CylinderGeometry(r2, r, z1 - z0, n); g.rotateX(Math.PI / 2); g.translate(0, y, (z0 + z1) / 2); return g; };
 const box = (w, h, d, x, y, z) => new T.BoxGeometry(w, h, d).translate(x, y, z);
-
-let cache;
-export function gunParts() {
-  if (cache) return cache;
-  const camo = [
-    prof([[-.075, .012], [.10, .004], [.115, .02], [.115, .062], [-.075, .062]], .036),              // lower receiver
-    prof([[-.078, .062], [.125, .062], [.125, .098], [-.06, .098], [-.078, .088]], .034),             // upper receiver
-    prof([[-.23, .035], [-.17, .05], [-.12, .056], [-.12, .092], [-.30, .092], [-.305, -.035], [-.285, -.04]], .032), // stock
-    prof([[-.018, .012], [.026, .008], [.008, -.075], [-.012, -.098], [-.052, -.088], [-.042, -.045]], .028, .004), // grip
-  ];
-  const dark = [
-    prof([[.04, .01], [.092, .006], [.10, -.05], [.118, -.115], [.066, -.128], [.05, -.06]], .024),   // magazine
-    prof([[-.10, .098], [.115, .098], [.115, .106], [-.10, .106]], .02, .001),                       // rail
-    prof([[-.06, .106], [-.05, .134], [.055, .139], [.075, .128], [.075, .12], [.05, .127], [-.035, .124], [-.03, .106]], .012, .001), // carry handle
-    tube(.013, -.16, -.07, .078), tube(.0085, .32, .47, .082, 10), tube(.017, .47, .62, .082, 14),    // buffer tube, barrel, suppressor
-    prof([[.395, .088], [.405, .142], [.413, .142], [.425, .088]], .010, .001),                      // front sight
-    box(.004, .012, .05, -.019, .072, .055), box(.008, .008, .03, .02, .085, -.05),
-    prof([[-.312, .094], [-.303, .094], [-.303, -.042], [-.312, -.042]], .034, .001),                 // butt pad
-    prof([[.026, .008], [.034, -.022], [.07, -.022], [.074, .008], [.068, .008], [.064, -.016], [.038, -.016], [.032, .008]], .008, 0), // guard
-    prof([[.225, .045], [.255, .045], [.25, -.055], [.23, -.055]], .024, .004),                       // foregrip
-  ];
-  const hg = [tube(.027, .125, .32, .08, 8)];
-  for (let i = 0; i < 6; i++) { const z = .15 + i * .028; hg.push(box(.06, .008, .014, 0, .08, z), box(.008, .06, .014, 0, .08, z)); }
-  const strip = (arr, scale) => { const g = mergeGeometries(arr.map(a => { a = a.index ? a.toNonIndexed() : a; const p = a.attributes.position, uv = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { uv[i * 2] = p.getZ(i) * scale + p.getX(i); uv[i * 2 + 1] = p.getY(i) * scale; } a.setAttribute('uv', new T.BufferAttribute(uv, 2)); return a; })); g.computeVertexNormals(); return g; };
-  cache = {
-    camoG: strip([...camo, ...hg.slice(0, 1)], 3.4), darkG: strip([...dark, ...hg.slice(1)], 3),
-    camoM: new T.MeshStandardMaterial({ map: camoTexture(), roughness: .5, metalness: .15 }),
-    darkM: new T.MeshStandardMaterial({ color: 0x24262a, roughness: .42, metalness: .55 }),
-  };
-  return cache;
+const GRIP = [[-.018, .012], [.026, .008], [.008, -.075], [-.012, -.098], [-.052, -.088], [-.042, -.045]], GUARD = [[.026, .008], [.034, -.022], [.07, -.022], [.074, .008], [.068, .008], [.064, -.016], [.038, -.016], [.032, .008]];
+const BK = 0x24262a, ST = 0x3a3d42, GD = 0xd3a13c, WD = 0x6b3a22;
+const DEF = { // skin = camo-painted parts, hard = [geometry, colour]
+  carbine: () => ({ tex: camo('#d2752a', [['#3d5572', 46, 26], ['#8d4a1c', 30, 18], ['#5b7596', 34, 16], ['#e39a55', 34, 12]]), skin: [prof([[-.075, .012], [.10, .004], [.115, .02], [.115, .062], [-.075, .062]], .036), prof([[-.078, .062], [.125, .062], [.125, .098], [-.06, .098], [-.078, .088]], .034), prof([[-.23, .035], [-.17, .05], [-.12, .056], [-.12, .092], [-.30, .092], [-.305, -.035], [-.285, -.04]], .032), prof(GRIP, .028, .004), tube(.027, .125, .32, .08, 8)],
+    hard: [[prof([[.04, .01], [.092, .006], [.10, -.05], [.118, -.115], [.066, -.128], [.05, -.06]], .024)], [prof([[-.10, .098], [.115, .098], [.115, .106], [-.10, .106]], .02, .001)], [prof([[-.06, .106], [-.05, .134], [.055, .139], [.075, .128], [.075, .12], [.05, .127], [-.035, .124], [-.03, .106]], .012, .001)], [tube(.013, -.16, -.07, .078)], [tube(.0085, .32, .47, .082, 10)], [tube(.017, .47, .62, .082, 14)], [prof([[.395, .088], [.405, .142], [.413, .142], [.425, .088]], .010, .001)], [prof([[-.312, .094], [-.303, .094], [-.303, -.042], [-.312, -.042]], .034, .001)], [prof(GUARD, .008, 0)], [prof([[.225, .045], [.255, .045], [.25, -.055], [.23, -.055]], .024, .004)], ...[0, 1, 2, 3, 4, 5].flatMap(i => [[box(.06, .008, .014, 0, .08, .15 + i * .028)], [box(.008, .06, .014, 0, .08, .15 + i * .028)]])] }),
+  ak: () => ({ tex: camo('#6b3a22', [['#7d4629', 30, 40], ['#5a2f1a', 26, 46]]), skin: [prof([[-.10, .05], [-.12, .07], [-.33, .045], [-.335, -.055], [-.31, -.06], [-.15, .012], [-.10, .012]], .03, .004), prof(GRIP, .028, .004), prof([[.13, .028], [.30, .034], [.30, .062], [.13, .062]], .042, .006), prof([[.14, .078], [.28, .078], [.28, .098], [.14, .102]], .03, .005)],
+    hard: [[prof([[-.10, .008], [.12, .008], [.13, .06], [.12, .088], [-.08, .092], [-.10, .07]], .034), ST], [prof([[.045, .01], [.10, .01], [.125, -.05], [.175, -.115], [.128, -.145], [.08, -.09], [.055, -.04]], .024), BK], [tube(.0085, .13, .56, .07, 10), ST], [tube(.007, .13, .36, .092, 8), ST], [tube(.013, .55, .605, .07, 10), BK], [prof([[.47, .07], [.48, .125], [.49, .125], [.50, .07]], .01, .001), BK], [prof(GUARD, .008, 0), BK], [box(.022, .012, .05, .02, .07, .02), ST], [tube(.017, -.05, .06, .128, 12), BK], [tube(.022, .06, .09, .128, 12), BK], [box(.014, .03, .06, 0, .1, .0), BK]] }),
+  smg: () => ({ tex: camo('#c9ccce', [['#9ba1a6', 40, 26], ['#e7e9ea', 40, 22], ['#767d83', 26, 18]], 'digi'), skin: [prof([[-.11, .02], [-.02, .012], [.05, .0], [.085, -.075], [.145, -.075], [.16, .0], [.22, .02], [.225, .085], [-.11, .085]], .044, .004), prof([[-.018, .012], [.026, .008], [.004, -.085], [-.045, -.085], [-.042, -.04]], .03, .004)],
+    hard: [[prof([[.088, -.07], [.128, -.07], [.108, -.23], [.07, -.23]], .024), BK], [prof([[-.11, .085], [.225, .085], [.225, .097], [-.11, .097]], .02, .001), BK], [tube(.012, .22, .34, .03, 12), BK], [prof(GUARD, .008, 0), BK], [prof([[-.30, .072], [-.11, .072], [-.11, .05], [-.27, .045], [-.27, -.04], [-.30, -.04]], .018, .003), ST], [prof([[-.31, .085], [-.298, .085], [-.298, -.05], [-.31, -.05]], .034, .001), BK], [box(.01, .03, .012, 0, .112, .2), BK], [box(.01, .03, .012, 0, .112, -.08), BK], [prof([[.18, .015], [.21, .015], [.205, -.07], [.185, -.07]], .022, .003), BK], ...[-.05, .02, .15].map(z => [box(.048, .012, .012, 0, .045, z), ST])] }),
+  shotgun: () => ({ tex: camo('#8f9192', [['#26282a', 34, 9], ['#c4c6c6', 16, 6]], 'tiger'), skin: [prof([[-.11, .018], [.13, .018], [.13, .085], [-.06, .088], [-.11, .07]], .038, .004), prof([[-.10, .068], [-.14, .07], [-.345, .03], [-.35, -.085], [-.32, -.09], [-.16, -.005], [-.10, .018]], .034, .005)],
+    hard: [[prof(GRIP, .028, .004), BK], [tube(.0125, .13, .66, .07, 12), BK], [tube(.012, .13, .56, .038, 12), BK], [tube(.023, .2, .37, .038, 12), 0x1b1c1e], ...[0, 1, 2, 3, 4, 5].map(i => [tube(.0245, .215 + i * .024, .225 + i * .024, .038, 12), 0x101113]), [tube(.016, .55, .575, .038, 12), GD], [tube(.016, .13, .15, .07, 12), GD], [box(.012, .02, .02, 0, .092, .64), GD], [prof(GUARD, .008, 0), BK], [prof([[-.358, .03], [-.346, .03], [-.346, -.09], [-.358, -.09]], .036, .001), GD], [box(.042, .012, .06, 0, .056, .05), GD], [box(.01, .02, .014, 0, .098, -.05), GD]] }),
+  sniper: () => ({ tex: camo('#a8622a', [['#d9a441', 38, 24], ['#5a3520', 36, 24], ['#7f7a3c', 28, 18]], 'digi'), skin: [prof([[-.12, .01], [.14, .006], [.16, .03], [.16, .058], [-.12, .058]], .042, .004), prof([[-.12, .055], [-.15, .06], [-.21, .055], [-.215, -.04], [-.25, -.05], [-.34, -.05], [-.34, .075], [-.12, .058]], .034, .004), prof([[.16, .035], [.44, .04], [.44, .092], [.16, .092]], .042, .004), prof(GRIP, .03, .004)],
+    hard: [[tube(.0115, .44, .85, .072, 12), BK], [box(.034, .028, .075, 0, .072, .885), BK], [prof([[.045, .008], [.115, .008], [.115, -.085], [.05, -.085]], .028), BK], [prof([[-.10, .058], [.16, .058], [.16, .09], [-.10, .088]], .032), ST], [tube(.018, -.07, .10, .135, 14), BK], [tube(.027, .10, .18, .135, 14), BK], [tube(.024, -.12, -.07, .135, 14), BK], [box(.018, .035, .02, 0, .108, -.03), BK], [box(.018, .035, .02, 0, .108, .07), BK], [box(.02, .03, .02, 0, .162, .02), BK], [prof([[-.352, .08], [-.34, .08], [-.34, -.055], [-.352, -.055]], .038, .001), BK], [prof(GUARD, .008, 0), BK], [tube(.006, .36, .56, .028, 6), ST], [box(.05, .012, .012, .02, .07, -.06), ST], [prof([[-.32, .075], [-.20, .072], [-.20, .095], [-.32, .1]], .026, .003), BK]] }),
+  pistol: () => ({ tex: camo('#2a2c30', [['#33363b', 24, 26]]), skin: [prof([[-.045, .03], [.17, .03], [.175, .062], [-.045, .066]], .028, .003), prof([[-.05, .03], [.155, .03], [.15, .012], [.03, .006], [.012, -.10], [-.045, -.10], [-.03, -.02]], .027, .003)],
+    hard: [[tube(.0085, .16, .188, .048, 10), GD], [prof(GUARD, .008, 0), BK], [box(.030, .005, .17, 0, .0665, .065), GD], [box(.0295, .006, .2, 0, .032, .06), GD], [prof([[.012, -.10], [-.047, -.10], [-.047, -.112], [.014, -.112]], .03, .001), GD], [box(.02, .02, .055, 0, -.002, .115), BK], [box(.006, .01, .008, 0, .074, .165), GD], [box(.012, .01, .008, 0, .074, -.035), GD]] }),
+};
+const cache = {}; let hardM;
+const finish = (arr, scale) => { const g = mergeGeometries(arr.map(([a, c]) => { a = a.index ? a.toNonIndexed() : a; const p = a.attributes.position, uv = new Float32Array(p.count * 2), k = new T.Color(c ?? BK), cl = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { uv[i * 2] = p.getZ(i) * scale + p.getX(i); uv[i * 2 + 1] = p.getY(i) * scale; cl.set([k.r, k.g, k.b], i * 3); } a.setAttribute('uv', new T.BufferAttribute(uv, 2)); a.setAttribute('color', new T.BufferAttribute(cl, 3)); return a; })); g.computeVertexNormals(); return g; };
+export function gunParts(i) {
+  const id = GUNS[i].id; if (cache[id]) return cache[id]; const d = DEF[id](); hardM ??= new T.MeshStandardMaterial({ vertexColors: true, roughness: .4, metalness: .5 });
+  return cache[id] = [[finish(d.skin.map(g => [g, 0xffffff]), 3.4), new T.MeshStandardMaterial({ map: d.tex, roughness: id === 'ak' ? .55 : .48, metalness: .12 })], [finish(d.hard, 3), hardM]];
 }
-export const MUZZLE = new T.Vector3(0, .082, .64);
-export function makeGun() {
-  const p = gunParts(), g = new T.Group();
-  for (const [a, b] of [[p.camoG, p.camoM], [p.darkG, p.darkM]]) { const m = new T.Mesh(a, b); m.castShadow = true; m.frustumCulled = false; g.add(m); }
-  return g;
-}
+export function makeGun(i = 0) { const g = new T.Group(); for (const [a, b] of gunParts(i)) { const m = new T.Mesh(a, b); m.castShadow = true; m.frustumCulled = false; g.add(m); } return g; }

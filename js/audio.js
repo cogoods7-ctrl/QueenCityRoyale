@@ -10,7 +10,9 @@ function ambience() { amb = A.createGain(); amb.gain.value = snd.on ? .035 : 0; 
 export function setWind(v) { if (wind) wind.gain.setTargetAtTime(snd.on ? v : 0, A.currentTime, .15); }
 export function play(k, vol = 1, pan = 0) {
   if (!A || !snd.on || vol < .02 || A.state !== 'running') return; const t = A.currentTime;
-  if (k === 'shot') { n(t, .09, .75 * vol, 'lowpass', 5200, 700, .7, pan); o(t, .1, .7 * vol, 'triangle', 165, 48, pan); n(t + .03, .28, .13 * vol, 'bandpass', 900, 260, .5, pan); n(t + .045, .02, .1 * vol, 'highpass', 4000, 3000, .7, pan); }
+  const S = { ak: [3600, .11, 1.0, 118, 1], smg: [6400, .06, .55, 230, .7], shotgun: [2600, .2, 1.25, 84, 1.7], sniper: [4200, .26, 1.3, 70, 2.4], pistol: [5600, .08, .7, 190, .9] }[k];
+  if (S) { n(t, S[1], .75 * S[2] * vol, 'lowpass', S[0], 420, .7, pan); o(t, S[1] + .03, .7 * S[2] * vol, 'triangle', S[3], S[3] * .3, pan); n(t + .03, .24 * S[4], .16 * vol, 'bandpass', 820, 200, .5, pan); if (k === 'shotgun') { n(t + .36, .05, .22 * vol, 'bandpass', 1500, 900, 2, pan); n(t + .5, .05, .26 * vol, 'bandpass', 1900, 1200, 2, pan); } if (k === 'sniper') n(t + .6, .06, .2 * vol, 'bandpass', 2100, 1300, 2, pan); }
+  else if (k === 'shot') { n(t, .09, .75 * vol, 'lowpass', 5200, 700, .7, pan); o(t, .1, .7 * vol, 'triangle', 165, 48, pan); n(t + .03, .28, .13 * vol, 'bandpass', 900, 260, .5, pan); n(t + .045, .02, .1 * vol, 'highpass', 4000, 3000, .7, pan); }
   else if (k === 'rotor') { n(t, .07, .34 * vol, 'lowpass', 260, 90, 1); }
   else if (k === 'chute') { n(t, .35, .5 * vol, 'lowpass', 1800, 260, .7, pan); }
   else if (k === 'punch') { n(t, .12, .25 * vol, 'bandpass', 700, 300, 1, pan); }
