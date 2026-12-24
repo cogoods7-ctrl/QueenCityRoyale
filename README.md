@@ -2,7 +2,7 @@
 
 Third-person battle royale set in downtown Cincinnati. Plain JavaScript and Three.js, no build step.
 
-This is build 1: Fountain Square and the blocks around it, one gun, chests, and five bots.
+This is build 2: Fountain Square and the blocks around it, with a helicopter drop, a closing fog zone, one gun, chests, floor loot, and five bots.
 
 ## Put it online
 
@@ -24,6 +24,7 @@ Opening `index.html` directly from your computer won't work, because browsers bl
 | `js/gun.js`, `js/items.js` | Gun, chests, and pickups |
 | `js/collide.js` | Collision and bot pathfinding |
 | `js/input.js` | Touch, mouse, and keyboard controls |
+| `js/drop.js` | Helicopter, parachute, and fog zone timing |
 | `js/audio.js`, `js/fx.js` | Sound and effects |
 | `assets/highlander.glb` | The rigged character |
 | `lib/` | Three.js (MIT license) |

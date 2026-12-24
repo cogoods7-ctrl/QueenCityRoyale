@@ -92,19 +92,19 @@ export function buildWorld(scene) {
     pbox(o.trim || 0x8d8371, x0 - .25, b - .1, z0 - .25, x1 + .25, b + .45, z1 + .25, false);
     wbox(m, x0, b + .4, z0, x1, h, z1, 12, 14, t, { shade: grime }); plane('roof', x0, z0, x1, z1, h + .02, 6);
     const cr = o.trim || 0x8d8371; for (const [a, c, d, e] of [[x0 - .35, z0 - .35, x1 + .35, z0 + .3], [x0 - .35, z1 - .3, x1 + .35, z1 + .35], [x0 - .35, z0 - .35, x0 + .3, z1 + .35], [x1 - .3, z0 - .35, x1 + .35, z1 + .35]]) pbox(cr, a, h - .7, c, d, h + .9, e, false);
-    for (let i = 0; i < 3; i++) { const w = RR(1.5, 4), x = RR(x0 + 3, Math.max(x0 + 3.1, x1 - 3 - w)), z = RR(z0 + 3, Math.max(z0 + 3.1, z1 - 3 - w)); pbox(0x8a8d8e, x, h, z, x + w, h + RR(1.2, 2.6), z + w * .8, false); }
-    col.add(x0, 0, z0, x1, h + .9, z1); ao(x0, z0, x1, z1);
+    for (let i = 0; i < 3; i++) { const w = RR(1.5, 4), x = RR(x0 + 3, Math.max(x0 + 3.1, x1 - 3 - w)), z = RR(z0 + 3, Math.max(z0 + 3.1, z1 - 3 - w)); pbox(0x8a8d8e, x, h, z, x + w, h + RR(1.2, 2.6), z + w * .8); }
+    col.add(x0, 0, z0, x1, h + .02, z1); for (const [a, c, d, e] of [[x0 - .35, z0 - .35, x1 + .35, z0 + .3], [x0 - .35, z1 - .3, x1 + .35, z1 + .35], [x0 - .35, z0 - .35, x0 + .3, z1 + .35], [x1 - .3, z0 - .35, x1 + .35, z1 + .35]]) col.add(a, h - .7, c, d, h + .9, e); if (h < 44 && !o.noRoof) roofs.push([x0, z0, x1, z1, h + .02]); ao(x0, z0, x1, z1);
     if (o.awn) for (const [side, c] of o.awn) awning(side, c, x0, z0, x1, z1);
   }
-  const AO = []; function ao(x0, z0, x1, z1, y = .18, w = 1.6, a = .5) { AO.push([x0, z0, x1, z1, y, w, a]); }
+  const roofs = []; const AO = []; function ao(x0, z0, x1, z1, y = .18, w = 1.6, a = .5) { AO.push([x0, z0, x1, z1, y, w, a]); }
   function awning(side, c, x0, z0, x1, z1) { const L = side === 'n' || side === 's' ? x1 - x0 : z1 - z0; for (let k = 2; k + 3.4 < L; k += 4.1) { const g = new T.BufferGeometry(), q = [0, 3.7, 0, 3.2, 3.7, 0, 3.2, 3.0, 1.5, 0, 3.0, 1.5, 0, 2.75, 1.5, 3.2, 2.75, 1.5], ix = [0, 2, 1, 0, 3, 2, 3, 5, 2, 3, 4, 5, 0, 1, 2, 0, 2, 3]; g.setAttribute('position', new T.Float32BufferAttribute(ix.flatMap(i => q.slice(i * 3, i * 3 + 3)), 3)); g.computeVertexNormals(); if (side === 's') g.translate(x0 + k, 0, z1); if (side === 'n') g.rotateY(Math.PI).translate(x1 - k, 0, z0); if (side === 'e') g.rotateY(Math.PI / 2).translate(x1, 0, z1 - k); if (side === 'w') g.rotateY(-Math.PI / 2).translate(x0, 0, z0 + k); add(c, g); } }
   const E = 101;
   // North side of the square: glass bank tower on a podium
-  building('glass', 2, -31, 31, -13, 15, { trim: 0x39444b, awn: [['s', 0x26465c]] }); wbox('glass', 7, 15, -30, 28, 96, -15, 12, 14, 0xffffff, { shade: () => 1 }); pbox(0x39444b, 6.6, 96, -30.4, 28.4, 98, -14.6, false);
+  col.add(7, 0, -30, 28, 98, -15); building('glass', 2, -31, 31, -13, 15, { noRoof: 1, trim: 0x39444b, awn: [['s', 0x26465c]] }); wbox('glass', 7, 15, -30, 28, 96, -15, 12, 14, 0xffffff, { shade: () => 1 }); pbox(0x39444b, 6.6, 96, -30.4, 28.4, 98, -14.6, false);
   // West across Vine: department store with the big video board
   building('lime', -E, -34, -49, 4, 21, { awn: [['e', 0x7a1f23]] }); building('red', -E, 9, -49, 34, 17, { awn: [['e', 0x20462f]] });
   // Southwest: art-deco setback tower
-  building('deco', -E, 49, -49, E, 34, { trim: 0x7a6242 }); for (const [i, h0, h1] of [[6, 34, 92], [11, 92, 128], [16, 128, 150]]) { wbox('deco', -E + i, h0, 49 + i, -49 - i, h1, E - i, 12, 14, 0xffffff, { shade: () => 1 }); pbox(0x7a6242, -E + i - .4, h1 - .6, 49 + i - .4, -49 - i + .4, h1 + 1, E - i + .4, false); }
+  building('deco', -E, 49, -49, E, 34, { noRoof: 1, trim: 0x7a6242 }); for (const [i, h0, h1] of [[6, 34, 92], [11, 92, 128], [16, 128, 150]]) { col.add(-E + i, h0, 49 + i, -49 - i, h1, E - i); wbox('deco', -E + i, h0, 49 + i, -49 - i, h1, E - i, 12, 14, 0xffffff, { shade: () => 1 }); pbox(0x7a6242, -E + i - .4, h1 - .6, 49 + i - .4, -49 - i + .4, h1 + 1, E - i + .4, false); }
   // South across Fifth: hotel (low, so the square stays in the sun) with an alley through it
   building('conc', -34, 49, -3, 74, 18, { trim: 0x77736b, awn: [['n', 0x29435e]] }); building('red', 3, 49, 34, 72, 15, { awn: [['n', 0x7a3a1c]] }); building('lime', -34, 80, 34, E, 19);
   // Southeast, East, Northeast, North, Northwest
@@ -114,6 +114,11 @@ export function buildWorld(scene) {
   // skyline beyond the playable blocks (visual only)
   const far = (m, x, z, w, d, h, c = 0xffffff) => wbox(m, x - w / 2, 0, z - d / 2, x + w / 2, h, z + d / 2, 12, 14, c, { shade: () => 1 });
   far('glass', 190, 190, 44, 34, 150); far('conc', 60, 180, 40, 30, 70); far('deco', -20, 185, 34, 30, 95); far('lime', 180, 70, 34, 40, 85); far('conc', 185, -40, 36, 44, 110); far('red', 170, -140, 40, 40, 60); far('lime', 30, -175, 46, 34, 75); far('conc', -80, -180, 40, 40, 100); far('glass', -185, -60, 36, 40, 120); far('lime', -180, 40, 34, 44, 64); far('conc', -170, 170, 44, 44, 88);
+  { // the rest of the basin, seen from the air: low blocks, the river, a suspension bridge and the hills
+    plane('walk', -1100, -1100, 1100, 1100, -.12, 14, 0x8c8a83); plane('gloss', -1100, 250, 1100, 372, -.06, 40, 0x35525c); plane('prop', -1100, 372, 1100, 1100, -.05, 40, 0x55613f);
+    for (let x = -330; x <= 330; x += 50) for (let z = -330; z <= 235; z += 50) { if (Math.abs(x) < 150 && Math.abs(z) < 150) continue; if (R() < .1) { plane('prop', x - 18, z - 18, x + 18, z + 18, -.04, 10, 0x56663e); continue; } for (const s of [-1, 1]) { const w = RR(13, 18), h = RR(8, 26) * (Math.hypot(x, z) < 240 ? 1.5 : 1); far(['red', 'lime', 'conc', 'red'][R() * 4 | 0], x + s * 10, z + RR(-3, 3), w, RR(24, 36), h); } }
+    for (const z of [272, 350]) { for (const s of [-1, 1]) pbox(0x9a8a72, 40 + s * 7 - 2, 0, z - 3, 40 + s * 7 + 2, 42, z + 3, false); pbox(0x9a8a72, 31, 36, z - 3, 49, 43, z + 3, false); } pbox(0x3f6f9a, 34, 11, 225, 46, 12.4, 400, false); for (const s of [-1, 1]) for (let k = -10; k <= 10; k++) { const z = 311 + k * 8.6, y = 13 + Math.pow(Math.min(1, Math.abs(k) / 4.5), 2) * 27 * (Math.abs(k) > 4.5 ? Math.max(0, 1 - (Math.abs(k) - 4.5) / 5.5) : 1); pbox(0x3f6f9a, 40 + s * 6 - .15, 12, z - .15, 40 + s * 6 + .15, y, z + .15, false); }
+    for (let i = 0; i < 16; i++) add(0x5c6a44, new T.SphereGeometry(70, 10, 6).scale(1.5, RR(.3, .5), 1).translate(-560 + i * 75, -6, 540 + (i % 3) * 30)); }
   { const tg = new T.TorusGeometry(15, .8, 6, 24, Math.PI); for (const s of [.45, .75, 1.05]) add(0xdde3e6, tg.clone().scale(1, s * 1.5, 1).translate(190, 150, 180)); for (let k = -2; k <= 2; k++) cyl(0xdde3e6, 190 + k * 5.6, 150, 173 - Math.abs(k) * 3.4, 180, .7, .3, 6); } // tiara crown
   // ---------- street ends: barriers and fence ----------
   for (const s of [-40, 40]) for (const e of [-1, 1]) for (let k = -5.2; k < 5; k += 2.1) { const o = 95.6 * e; for (const ax of [0, 1]) { const J = (a, b, c, d) => ax ? [a, c, b, d] : [c, a, d, b]; const [x0, z0, x1, z1] = J(s + k, s + k + 2, Math.min(o, o + .5 * e), Math.max(o, o + .5 * e)); pbox(k % 4 < 0 ? 0xc9c4b9 : 0xd8672a, x0, 0, z0, x1, .95, z1); pbox(0x9a978f, x0 - .1, 0, z0 - .1, x1 + .1, .3, z1 + .1, false); } }
@@ -215,15 +220,14 @@ export function buildWorld(scene) {
     const a = new T.InstancedMesh(LG, lm, trees.length), b = new T.InstancedMesh(TG, new T.MeshStandardMaterial({ color: 0x4a3c30, roughness: .95 }), trees.length), o = new T.Object3D(); trees.forEach(([x, y, z, s], i) => { o.position.set(x, y, z); o.rotation.y = R() * 6; o.scale.setScalar(s); o.updateMatrix(); a.setMatrixAt(i, o.matrix); b.setMatrixAt(i, o.matrix); }); a.castShadow = b.castShadow = true; a.receiveShadow = true; a.frustumCulled = b.frustumCulled = false; scene.add(a, b);
   }
   col.build();
-  return { col, fountain: { x: FX, z: FZ }, update(t) { wt.offset.y = (t * 1.1) % 1; },
-    chests: [[-16.2, .2, -28.6, -PI / 2], [21, 1.12, 21, PI], [-26, 4.06, -24, 0], [0, .16, 70.5, 0], [75, .16, -10, PI / 2], [-70, .16, 6.4, PI], [-16, .16, -78, 0], [75.5, .16, 28, PI / 2]],
-    spawns: [[0, 28.5], [-40, -84], [40, -80], [84, 40], [-84, -40], [40, 86], [-40, 82], [82, -40], [12, -40]] };
+  return { col, roofs, fountain: { x: FX, z: FZ }, update(t) { wt.offset.y = (t * 1.1) % 1; },
+    chests: [[-16.2, .2, -28.6, -PI / 2], [21, 1.12, 21, PI], [-26, 4.06, -24, 0], [0, .16, 70.5, 0], [75, .16, -10, PI / 2], [-70, .16, 6.4, PI], [-16, .16, -78, 0], [75.5, .16, 28, PI / 2]] };
 }
 export function buildSky(scene, renderer, sun) {
   const geo = new T.SphereGeometry(600, 24, 14), mat = new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, uniforms: { s: { value: sun.clone().normalize() } }, vertexShader: 'varying vec3 v;void main(){v=position;vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.);gl_Position=p.xyww;}',
     fragmentShader: `varying vec3 v;uniform vec3 s;float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
-    void main(){vec3 d=normalize(v);float y=max(d.y,0.);vec3 c=mix(vec3(.80,.74,.66),vec3(.36,.55,.78),smoothstep(0.,.35,y));c=mix(c,vec3(.13,.28,.55),smoothstep(.3,1.,y));float a=max(dot(d,s),0.);c+=vec3(1.,.72,.42)*(pow(a,8.)*.28+pow(a,900.)*14.);
-    vec2 q=d.xz/(y+.18)*1.6;float f=n(q)*.5+n(q*2.1+3.)*.27+n(q*4.3)*.15+n(q*9.)*.08;c=mix(c,vec3(1.,.95,.88)*(.82+.25*a),smoothstep(.5,.78,f)*smoothstep(.02,.2,y)*.8);if(d.y<0.)c=mix(vec3(.80,.74,.66),vec3(.30,.28,.26),smoothstep(0.,-.2,d.y));gl_FragColor=vec4(c,1.);
+    void main(){vec3 d=normalize(v);float y=max(d.y,0.);vec3 c=mix(vec3(.672,.624,.552),vec3(.36,.55,.78),smoothstep(0.,.35,y));c=mix(c,vec3(.13,.28,.55),smoothstep(.3,1.,y));float a=max(dot(d,s),0.);c+=vec3(1.,.72,.42)*(pow(a,8.)*.28+pow(a,900.)*14.);
+    vec2 q=d.xz/(y+.18)*1.6;float f=n(q)*.5+n(q*2.1+3.)*.27+n(q*4.3)*.15+n(q*9.)*.08;c=mix(c,vec3(1.,.95,.88)*(.82+.25*a),smoothstep(.5,.78,f)*smoothstep(.02,.2,y)*.8);if(d.y<0.)c=mix(vec3(.672,.624,.552),vec3(.64,.60,.54),smoothstep(0.,-.4,d.y));gl_FragColor=vec4(c,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     }` });

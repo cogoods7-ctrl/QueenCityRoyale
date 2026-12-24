@@ -1,15 +1,20 @@
 // All sound is synthesised, so there are no audio files to load.
-let A, out, noise, amb; export const snd = { on: true };
+let A, out, noise, amb, wind; export const snd = { on: true };
 export function unlock() { if (!A) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; A = new C(); out = A.createDynamicsCompressor(); const g = A.createGain(); g.gain.value = .8; out.connect(g).connect(A.destination); noise = A.createBuffer(1, A.sampleRate * 2, A.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; ambience(); } if (A.state !== 'running') A.resume(); }
 export function setOn(v) { snd.on = v; if (amb) amb.gain.value = v ? .035 : 0; }
 export function pause(v) { if (A) v ? A.suspend() : A.resume(); }
 function n(t, dur, vol, type, f0, f1, q = .7, pan = 0) { const s = A.createBufferSource(), f = A.createBiquadFilter(), g = A.createGain(); s.buffer = noise; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0004, t + dur); s.connect(f).connect(g); tail(g, pan); s.start(t, Math.random()); s.stop(t + dur + .02); }
 function o(t, dur, vol, type, f0, f1, pan = 0) { const s = A.createOscillator(), g = A.createGain(); s.type = type; s.frequency.setValueAtTime(f0, t); s.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0004, t + dur); s.connect(g); tail(g, pan); s.start(t); s.stop(t + dur + .02); }
 function tail(g, pan) { if (pan && A.createStereoPanner) { const p = A.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(p).connect(out); } else g.connect(out); }
-function ambience() { amb = A.createGain(); amb.gain.value = snd.on ? .035 : 0; const s = A.createBufferSource(), f = A.createBiquadFilter(); s.buffer = noise; s.loop = true; f.type = 'lowpass'; f.frequency.value = 340; s.connect(f).connect(amb).connect(A.destination); s.start(); }
+function ambience() { amb = A.createGain(); amb.gain.value = snd.on ? .035 : 0; const s = A.createBufferSource(), f = A.createBiquadFilter(); s.buffer = noise; s.loop = true; f.type = 'lowpass'; f.frequency.value = 340; s.connect(f).connect(amb).connect(A.destination); s.start(); wind = A.createGain(); wind.gain.value = 0; const w = A.createBufferSource(), q = A.createBiquadFilter(); w.buffer = noise; w.loop = true; w.playbackRate.value = .8; q.type = 'bandpass'; q.frequency.value = 520; q.Q.value = .5; w.connect(q).connect(wind).connect(A.destination); w.start(); }
+export function setWind(v) { if (wind) wind.gain.setTargetAtTime(snd.on ? v : 0, A.currentTime, .15); }
 export function play(k, vol = 1, pan = 0) {
   if (!A || !snd.on || vol < .02 || A.state !== 'running') return; const t = A.currentTime;
   if (k === 'shot') { n(t, .09, .75 * vol, 'lowpass', 5200, 700, .7, pan); o(t, .1, .7 * vol, 'triangle', 165, 48, pan); n(t + .03, .28, .13 * vol, 'bandpass', 900, 260, .5, pan); n(t + .045, .02, .1 * vol, 'highpass', 4000, 3000, .7, pan); }
+  else if (k === 'rotor') { n(t, .07, .34 * vol, 'lowpass', 260, 90, 1); }
+  else if (k === 'chute') { n(t, .35, .5 * vol, 'lowpass', 1800, 260, .7, pan); }
+  else if (k === 'punch') { n(t, .12, .25 * vol, 'bandpass', 700, 300, 1, pan); }
+  else if (k === 'fog') { o(t, 1.1, .16, 'sine', 196, 185); o(t + .1, 1.2, .12, 'sine', 147, 139); }
   else if (k === 'step') n(t, .07, .16 * vol, 'lowpass', 900, 220, .8, pan);
   else if (k === 'hit') { o(t, .05, .2, 'square', 1500, 1100); n(t, .03, .16, 'highpass', 3500, 2500); }
   else if (k === 'head') { o(t, .1, .22, 'square', 2100, 1500); o(t + .03, .1, .16, 'sine', 3100, 2600); }

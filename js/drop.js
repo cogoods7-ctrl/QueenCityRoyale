@@ -1,0 +1,30 @@
+// Helicopter, parachute and the closing fog wall.
+import * as T from 'three';
+import { mergeGeometries } from '../lib/BufferGeometryUtils.js';
+const paint = (g, c) => { g = g.index ? g.toNonIndexed() : g; const k = new T.Color(c), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([k.r, k.g, k.b], i * 3); g.setAttribute('color', new T.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g; };
+const bx = (c, w, h, d, x, y, z) => paint(new T.BoxGeometry(w, h, d).translate(x, y, z), c), cy = (c, r, l, x, y, z, ax = 'z', r2 = r) => { const g = new T.CylinderGeometry(r2, r, l, 10); if (ax === 'z') g.rotateX(Math.PI / 2); if (ax === 'x') g.rotateZ(Math.PI / 2); return paint(g.translate(x, y, z), c); };
+export function makeHeli() { // nose points +Z
+  const blue = 0x1d4a86, gold = 0xe0a83a, dk = 0x15181c, g = new T.Group();
+  const body = mergeGeometries([paint(new T.SphereGeometry(1.5, 16, 12).scale(.92, .95, 1.75).translate(0, 0, .3), blue), paint(new T.SphereGeometry(1.2, 14, 10).scale(.95, .85, 1.1).translate(0, .22, 1.75), dk), cy(blue, .5, 5.6, 0, .35, -4.4, 'z', .2), bx(gold, 2.72, .16, 3.2, 0, -.1, -.1), bx(blue, .12, 1.7, .9, 0, 1.05, -7), bx(gold, .14, .4, .92, 0, 1.75, -7), bx(blue, 2.1, .08, .55, 0, .4, -6.3), bx(dk, 1.1, .5, 1.8, 0, 1.45, -.2), cy(dk, .1, .7, 0, 1.9, 0, 'y'), cy(dk, .07, 4, -1.1, -1.75, .2), cy(dk, .07, 4, 1.1, -1.75, .2), ...[-1, 1].flatMap(s => [-.9, 1.2].map(z => bx(dk, .08, .8, .08, s * .98, -1.4, z))), bx(dk, .04, 1.15, 1.5, 1.36, 0, -.2), bx(dk, .04, 1.15, 1.5, -1.36, 0, -.2)]);
+  const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .35, metalness: .3 }); g.add(new T.Mesh(body, mat));
+  g.rotor = new T.Mesh(mergeGeometries([bx(dk, .34, .05, 11.5, 0, 0, 0), bx(dk, 11.5, .05, .34, 0, 0, 0)]), mat); g.rotor.position.y = 2.25; const disc = new T.Mesh(new T.CircleGeometry(5.8, 28).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0x222222, transparent: true, opacity: .14, depthWrite: false, side: T.DoubleSide })); g.rotor.add(disc);
+  g.tail = new T.Mesh(bx(dk, .05, 1.9, .16, 0, 0, 0), mat); g.tail.position.set(.2, 1.1, -7); g.add(g.rotor, g.tail); g.traverse(o => o.frustumCulled = false); return g;
+}
+let cg, cm; export function makeChute() {
+  if (!cg) { const p = [], c = [], N = 9, M = 5, cols = [0x1f58a8, 0xf0b23c].map(k => new T.Color(k)), P = (i, j) => { const a = (i / N - .5) * 2.3, v = j / M - .5; return [Math.sin(a) * 2.5, 2.05 + Math.cos(a) * 1.5 - v * v * .9, v * 2.3]; };
+    for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const q = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)], k = cols[i % 2]; for (const u of [0, 2, 1, 0, 3, 2]) { p.push(...q[u]); c.push(k.r, k.g, k.b); } }
+    for (const i of [0, 3, 6, 9]) for (const j of [0, M]) { const e = P(i, j), s = Math.sign(i - 4.5) * .26, w = .012, k = [.1, .1, .1]; p.push(s - w, .55, 0, s + w, .55, 0, ...e, s, .55, -w, s, .55, w, ...e); for (let n = 0; n < 6; n++) c.push(...k); }
+    cg = new T.BufferGeometry(); cg.setAttribute('position', new T.Float32BufferAttribute(p, 3)); cg.setAttribute('color', new T.Float32BufferAttribute(c, 3)); cg.computeVertexNormals(); cm = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: .8 }); }
+  const m = new T.Mesh(cg, cm); m.castShadow = true; m.position.y = 1.35; m.visible = false; return m;
+}
+const STAGE = [{ w: 60, s: 30, r: 72, d: 2 }, { w: 28, s: 24, r: 36, d: 4 }, { w: 22, s: 18, r: 15, d: 7 }, { w: 14, s: 16, r: .2, d: 10 }];
+export class Zone {
+  constructor(scene, col) { this.col = col; this.m = new T.Mesh(new T.CylinderGeometry(1, 1, 90, 72, 1, true).translate(0, 45, 0), new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { t: { value: 0 }, r: { value: 1 } }, vertexShader: 'varying vec3 v;uniform float r;void main(){v=vec3(atan(position.z,position.x)*r,position.y,0.);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 v;uniform float t;float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}void main(){float f=n(v.xy*.12+vec2(t*.3,-t*.15))*.6+n(v.xy*.35-vec2(t*.4,0.))*.4;float a=(.34+f*.5)*smoothstep(90.,18.,v.y);gl_FragColor=vec4(mix(vec3(.42,.60,.72),vec3(.86,.93,.97),f),a);\n#include <colorspace_fragment>\n}' })); this.m.frustumCulled = false; this.m.renderOrder = 4; scene.add(this.m); this.reset(); }
+  reset() { this.i = 0; this.t = STAGE[0].w; this.shrink = false; this.r = 150; this.x = this.z = 0; this.on = false; this.pick(); this.draw(0); }
+  pick() { const s = STAGE[this.i]; if (!s) return; const a = Math.random() * 6.283, d = Math.random() * Math.max(0, Math.min(this.r - s.r, 60)); const c = this.col.open(Math.max(-70, Math.min(70, this.x + Math.cos(a) * d)), Math.max(-70, Math.min(70, this.z + Math.sin(a) * d))); this.nx = this.col.cx(c); this.nz = this.col.cz(c); this.nr = s.r; this.o = [this.x, this.z, this.r]; }
+  update(dt) { // returns 'warn' | 'move' on the frame a phase starts
+    if (!this.on) return; let ev; const s = STAGE[this.i]; if (s) { this.t -= dt; if (!this.shrink && this.t <= 0) { this.shrink = true; this.t = s.s; this.o = [this.x, this.z, this.r]; ev = 'move'; } else if (this.shrink) { const k = Math.min(1, 1 - this.t / s.s); this.x = this.o[0] + (this.nx - this.o[0]) * k; this.z = this.o[1] + (this.nz - this.o[1]) * k; this.r = this.o[2] + (this.nr - this.o[2]) * k; if (this.t <= 0) { this.shrink = false; this.i++; if (STAGE[this.i]) { this.t = STAGE[this.i].w; this.pick(); ev = 'warn'; } } } } this.draw(dt); return ev; }
+  draw(dt) { this.m.visible = this.on; this.m.position.set(this.x, 0, this.z); this.m.scale.set(this.r, 1, this.r); this.m.material.uniforms.t.value += dt; this.m.material.uniforms.r.value = this.r; }
+  out(a, m = 0) { return this.on && Math.hypot(a.x - this.x, a.z - this.z) > this.r - m; }
+  get dps() { return (STAGE[this.i] || STAGE[3]).d; }
+}
