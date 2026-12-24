@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="QC Royale"><meta name="theme-color" content="#0c1622">
+<title>Queen City Royale</title>
+<meta name="claude:search" content="Queen City Royale is a third-person battle royale shooter that runs in a phone or laptop browser. You fight five computer players around Fountain Square in downtown Cincinnati, open chests, and try to be the last one standing. It has touch controls, a minimap, and realistic 3D city blocks. Similar to Fortnite without building.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/icon.png"><link rel="apple-touch-icon" href="assets/icon.png">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+  <div id="vig"></div><div id="nums"></div><div id="dir"><i></i></div>
+  <div id="cross"><i></i><i></i><i></i><i></i><u></u></div><div id="hitm"><i></i><i></i><i></i><i></i></div>
+  <div id="mapw"><canvas id="map" width="208" height="208"></canvas><span id="compass">N</span></div>
+  <div id="score"><span><b id="alive">6</b> left</span><span><b id="kills">0</b> elims</span></div><div id="feed"></div><div id="toast" role="status"></div>
+  <div id="busy"><span id="busyt"></span><em><i id="busyb"></i></em></div>
+  <div id="vit"><div class="v s"><em><i id="sh"></i></em><b id="shn">0</b></div><div class="v h"><em><i id="hp"></i></em><b id="hpn">100</b></div></div>
+  <div id="ammo"><span id="gunn"></span><p><b id="mag">30</b><small id="res">60</small></p></div><div id="fps" hidden></div>
+</div>
+<div id="touch" hidden>
+  <div id="stick"><div id="nub"></div></div>
+  <button class="b" id="pauseb" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+  <button class="b it" data-b="shield" aria-label="Use shield cell" style="--k:#49b6ff"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/></svg><b id="ns">0</b><kbd>1</kbd></button>
+  <button class="b it" data-b="med" aria-label="Use med kit" style="--k:#ff7a6d"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><b id="nm">0</b><kbd>2</kbd></button>
+  <button class="b" data-b="use" id="use">Open chest <kbd>E</kbd></button>
+  <button class="b t" data-b="fire2" aria-label="Fire, left side"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/></svg></button>
+  <button class="b t" data-b="fire" aria-label="Fire"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/></svg></button>
+  <button class="b t" data-b="ads" aria-label="Aim"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/></svg></button>
+  <button class="b t" data-b="jump" aria-label="Jump or climb"><svg viewBox="0 0 24 24"><path d="M12 19V6M6 11l6-6 6 6"/></svg></button>
+  <button class="b t" data-b="crouch" aria-label="Crouch or slide"><svg viewBox="0 0 24 24"><path d="M12 5v13M6 13l6 6 6-6"/></svg></button>
+  <button class="b t" data-b="reload" aria-label="Reload"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2-5M17 3v4h-4"/></svg></button>
+</div>
+<section id="load" class="scr"><h1 class="logo"><span>Queen City</span><b>Royale</b></h1><div id="bar"><i></i></div><p id="loadmsg">Loading</p></section>
+<section id="menu" class="scr" hidden>
+  <div class="col"><h1 class="logo"><span>Queen City</span><b>Royale</b></h1><p class="sub">Fountain Square. You against five.</p>
+    <div class="seg" role="group" aria-label="Bot difficulty"><button data-set="level" data-v="chill">Chill</button><button data-set="level" data-v="normal">Normal</button><button data-set="level" data-v="sweaty">Sweaty</button></div>
+    <div class="row"><button id="play" class="go">Play</button><button id="optb" class="alt">Settings</button></div>
+    <p class="keys">WASD move, Shift sprint, C slide, Space jump or climb, right-click aim, R reload, E open</p></div>
+</section>
+<section id="pause" class="scr dim" hidden><div class="col"><h2>Paused</h2><div class="row"><button id="resume" class="go">Resume</button><button id="optp" class="alt">Settings</button><button id="quit" class="alt">Leave match</button></div></div></section>
+<section id="end" class="scr dim" hidden><div class="col"><div id="place"></div><h2 id="endh"></h2><div id="stats"></div><div class="row"><button id="again" class="go">Play again</button><button id="home" class="alt">Menu</button></div></div></section>
+<section id="opts" class="scr dim" hidden><div class="panel scroll"><div class="top"><h2>Settings</h2><button id="optx" class="go">Done</button></div>
+  <label>Look speed<input class="sens" type="range" min=".4" max="2.2" step=".1"></label>
+  <div class="f"><span>Auto-fire (touch)</span><div class="seg"><button data-set="auto" data-v="false">Off</button><button data-set="auto" data-v="true">On</button></div></div>
+  <div class="f"><span>Graphics</span><div class="seg"><button data-set="gfx" data-v="auto">Auto</button><button data-set="gfx" data-v="low">Low</button><button data-set="gfx" data-v="high">High</button></div></div>
+  <div class="f"><span>Sound</span><div class="seg"><button data-set="sound" data-v="false">Off</button><button data-set="sound" data-v="true">On</button></div></div>
+  <div class="f"><span>Show frame rate</span><div class="seg"><button data-set="fps" data-v="false">Off</button><button data-set="fps" data-v="true">On</button></div></div></div></section>
+<section id="lost" class="scr dim" hidden><div class="col"><h2>Graphics ran out of memory</h2><button class="go" onclick="location.reload()">Reload</button></div></section>
+<div id="rot"><svg viewBox="0 0 48 48"><rect x="15" y="6" width="18" height="32" rx="3"/><path d="M6 30a18 18 0 0 0 12 13M42 18A18 18 0 0 0 30 5"/></svg><p>Turn your phone sideways to play</p></div>
+<script type="module" src="js/game.js"></script>
+</body>
+</html>
